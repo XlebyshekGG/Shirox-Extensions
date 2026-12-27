@@ -34,8 +34,7 @@ https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/Ma
 - Поиск по русским, английским и romaji-названиям (через `GET /api/manga`).
 - Описание (ProseMirror `summary` → обычный текст) и теги: тип, возраст, статус, год, жанры, часть тегов.
 - Список глав: основная ветка перевода из `/api/branches/{id}`, пропуск платных/закрытых глав.
-- Страницы главы: основной сервер `main` из `/api/constants`; актуальный Shirox с
-  fallback-ридером автоматически пробует `secondary` и `compress`, если CDN отвечает ошибкой.
+- Страницы главы: сервер `compress` из `/api/constants`, совместимый с текущей версией Shirox.
 - Обложкам и страницам передаётся `Referer: https://mangalib.me/` — без него CDN отдаёт 403.
 
 ## Настройки в начале `.js`

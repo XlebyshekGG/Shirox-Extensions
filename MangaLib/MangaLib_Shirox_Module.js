@@ -285,8 +285,9 @@ async function fetchApiJson(path) {
 
 /**
  * Возвращает базовый URL сервера изображений для страниц глав.
- * Берёт основной сервер "main" из /api/constants. iOS-ридер Shirox пробует
- * альтернативный CDN, если основной URL отвечает ошибкой.
+ * Берёт сервер "compress" из /api/constants. Текущая версия Shirox получает
+ * только один URL страницы, поэтому используем сервер, который стабильно
+ * открывается без доработки самого приложения.
  *
  * @returns {Promise<string>} Базовый URL сервера изображений.
  */
@@ -314,10 +315,10 @@ async function getImageBase() {
       if (!fallback) fallback = server;
     }
 
-    var chosen = (preferred || compressed || fallback || {}).url || "";
+    var chosen = (compressed || fallback || preferred || {}).url || "";
     cachedImageBase = trimTrailingSlash(chosen) || FALLBACK_IMAGE_BASE;
     console.log("[MangaLib] Сервер страниц: " + cachedImageBase +
-      (preferred ? " (main)" : " (fallback)"));
+      (compressed ? " (compress)" : " (fallback)"));
   } catch (error) {
     console.error("[MangaLib] Не удалось получить список серверов изображений:", error);
     cachedImageBase = FALLBACK_IMAGE_BASE;
