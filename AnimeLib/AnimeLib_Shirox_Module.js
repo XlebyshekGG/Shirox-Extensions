@@ -528,13 +528,23 @@ async function getVideoServers() {
  * потоков лексикографически по title, поэтому без префикса порядок выходит
  * «1080p < 2160p < 360p < 720p». С рангами ①–⑤ лучшее качество — сверху.
  */
-function qualityRank(quality) {
+function qualityBucket(quality) {
   var n = Number(quality);
-  if (n >= 2160) return "①";
-  if (n >= 1080) return "②";
-  if (n >= 720) return "③";
-  if (n >= 480) return "④";
-  return "⑤";
+  if (n >= 2160) return 0;
+  if (n >= 1080) return 1;
+  if (n >= 720) return 2;
+  if (n >= 480) return 3;
+  return 4;
+}
+
+var QUALITY_RANKS = ["①", "②", "③", "④", "⑤"];
+
+// rankMap: корзина → позиция среди фактически присутствующих в серии
+// (лучшее доступное качество получает ①, даже если это 1080p у фильма).
+function qualityRank(quality, rankMap) {
+  var bucket = qualityBucket(quality);
+  if (rankMap && rankMap[bucket] != null) return QUALITY_RANKS[rankMap[bucket]] || "⑤";
+  return QUALITY_RANKS[bucket];
 }
 
 /**
@@ -556,7 +566,7 @@ function buildNativeStreamHeaders() {
  * по video_domain плеера (или кэш/первый из constants). Сетевой перебор
  * серверов здесь съедал весь 90-секундный бюджет extractStreamUrl.
  */
-function nativePlayerStreams(player) {
+function nativePlayerStreams(player, rankMap) {
   var teamName = player.team && player.team.name ? String(player.team.name) : "Animelib";
   var servers = cachedVideoServers || [];
 
@@ -588,7 +598,7 @@ function nativePlayerStreams(player) {
     var url = fixUrl(href, serverUrl);
     if (!url) continue;
     streams.push({
-      title: qualityRank(qualities[q].quality) + " " + qualities[q].quality + "p · Animelib · " + teamName,
+      title: qualityRank(qualities[q].quality, rankMap) + " " + qualities[q].quality + "p · Animelib · " + teamName,
       streamUrl: url,
       headers: buildNativeStreamHeaders()
     });
@@ -668,7 +678,7 @@ async function kodikDecodeToken(token, scriptUrl) {
  * Строит один HLS-поток из Kodik-плеера студии (как kodikVideoLinks в AniYomi,
  * но без QuickJS: декодирование выполняется прямо в JS-рантайме Shirox).
  */
-async function kodikStream(player) {
+async function kodikStream(player, rankMap) {
   var teamName = player.team && player.team.name ? String(player.team.name) : "Kodik";
   var pageUrl = fixUrl(player.src, "");
   if (!pageUrl) return null;
@@ -743,7 +753,7 @@ async function kodikStream(player) {
     var resolved = await resolveHlsUrl(hlsUrl, KODIK_STREAM_HEADERS);
     if (resolved) {
       return {
-        title: qualityRank(qualityKeys[q][0]) + " " + qualityKeys[q][0] + "p · Kodik · " + teamName,
+        title: qualityRank(qualityKeys[q][0], rankMap) + " " + qualityKeys[q][0] + "p · Kodik · " + teamName,
         streamUrl: resolved,
         headers: KODIK_STREAM_HEADERS
       };
@@ -948,28 +958,43 @@ async function extractStreamUrl(url) {
       nativeLimited.push(nativePlayersAll[n]);
     }
 
+    var seenTeams = {};
+    var kodikLimited = [];
+    for (var k = 0; k < kodikPlayersAll.length && kodikLimited.length < KODIK_MAX_TEAMS; k++) {
+      const teamKey = kodikPlayersAll[k].team && kodikPlayersAll[k].team.name
+        ? String(kodikPlayersAll[k].team.name)
+        : String(kodikPlayersAll[k].src);
+      if (seenTeams[teamKey]) continue;
+      seenTeams[teamKey] = true;
+      kodikLimited.push(kodikPlayersAll[k]);
+    }
+
+    // Ранги относительные: лучшее доступное в этой серии качество — ①.
+    var presentBuckets = {};
+    for (var pb = 0; pb < nativeLimited.length; pb++) {
+      var quals = nativeLimited[pb].video && Array.isArray(nativeLimited[pb].video.quality)
+        ? nativeLimited[pb].video.quality : [];
+      for (var pq = 0; pq < quals.length; pq++) presentBuckets[qualityBucket(quals[pq].quality)] = true;
+    }
+    if (kodikLimited.length) {
+      presentBuckets[2] = true;
+      presentBuckets[3] = true;
+      presentBuckets[4] = true;
+    }
+    var sortedBuckets = Object.keys(presentBuckets).map(Number).sort(function (a, b) { return a - b; });
+    var rankMap = {};
+    for (var rb = 0; rb < sortedBuckets.length; rb++) rankMap[sortedBuckets[rb]] = rb;
+
     if (nativeLimited.length) {
       await getVideoServers();
       for (var np = 0; np < nativeLimited.length; np++) {
-        var nativeResult = nativePlayerStreams(nativeLimited[np]);
+        var nativeResult = nativePlayerStreams(nativeLimited[np], rankMap);
         for (var ns = 0; ns < nativeResult.streams.length; ns++) streams.push(nativeResult.streams[ns]);
         if (!subtitles.length && nativeResult.subtitles.length) subtitles = nativeResult.subtitles;
       }
     }
 
     // Kodik: разбираем первые KODIK_MAX_TEAMS студий параллельно.
-    var kodikPlayers = kodikPlayersAll;
-
-    var seenTeams = {};
-    var kodikLimited = [];
-    for (var k = 0; k < kodikPlayers.length && kodikLimited.length < KODIK_MAX_TEAMS; k++) {
-      const teamKey = kodikPlayers[k].team && kodikPlayers[k].team.name
-        ? String(kodikPlayers[k].team.name)
-        : String(kodikPlayers[k].src);
-      if (seenTeams[teamKey]) continue;
-      seenTeams[teamKey] = true;
-      kodikLimited.push(kodikPlayers[k]);
-    }
 
     // Пачками по 4: разом все 10 потоков Kodik пробивали лимиты/CDN
     // и часть студий отваливалась по сети.
@@ -979,7 +1004,7 @@ async function extractStreamUrl(url) {
       var batchResults = await Promise.all(
         batch.map(async function (player) {
           try {
-            return await kodikStream(player);
+            return await kodikStream(player, rankMap);
           } catch (error) {
             const name = player.team && player.team.name ? player.team.name : "?";
             const message = error && error.message ? error.message : String(error);
