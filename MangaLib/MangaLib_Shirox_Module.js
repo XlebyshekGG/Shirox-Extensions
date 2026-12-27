@@ -212,6 +212,13 @@ async function httpGet(url, headers) {
     throw httpError;
   }
 
+  if (url.indexOf("/api/manga?") !== -1) {
+    var preview = (text == null ? "" : String(text)).replace(/\s+/g, " ").slice(0, 180);
+    console.log("[MangaLib][DEBUG] HTTP search status=" + status +
+      " bytes=" + String(text == null ? 0 : String(text).length) +
+      " url=" + finalUrl + " body=" + preview);
+  }
+
   return {
     status: status,
     ok: ok,
@@ -698,6 +705,18 @@ async function searchResults(keyword) {
       encodeURIComponent(query);
 
     const raw = await fetchApiJson(path);
+    var rawData = raw && raw.data;
+    var rawDataType = rawData === null ? "null" : typeof rawData;
+    var rawDataKeys = "";
+    var rawDataSample = "";
+    if (rawData && typeof rawData === "object") {
+      try { rawDataKeys = Object.keys(rawData).slice(0, 20).join(","); } catch (dataKeysError) {}
+      try { rawDataSample = JSON.stringify(rawData).slice(0, 260); } catch (dataSampleError) {}
+    }
+    console.log("[MangaLib][DEBUG] raw.data type=" + rawDataType +
+      " array=" + Array.isArray(rawData) +
+      " keys=" + rawDataKeys + " sample=" + rawDataSample);
+
     var items = extractMangaItems(raw);
     if (!items.length) {
       var recovered = [];
@@ -723,13 +742,23 @@ async function searchResults(keyword) {
 
     const results = [];
 
+    var skipped = {};
     for (var i = 0; i < items.length; i++) {
       var item = items[i];
-      if (!item) continue;
+      if (!item) {
+        skipped.empty = (skipped.empty || 0) + 1;
+        continue;
+      }
 
       // API versions use slug_url; some mirrors expose the shorter slug.
       var itemSlug = item.slug_url || item.slug || item.url;
-      if (!itemSlug) continue;
+      if (!itemSlug) {
+        skipped.noSlug = (skipped.noSlug || 0) + 1;
+        if (skipped.example === undefined) {
+          try { skipped.example = JSON.stringify(item).slice(0, 220); } catch (itemError) {}
+        }
+        continue;
+      }
 
       var title = pickTitle(item, preferRussian);
       var image = pickCover(item.cover);
@@ -746,6 +775,8 @@ async function searchResults(keyword) {
     }
 
     console.log("[MangaLib] searchResults: найдено " + results.length);
+    console.log("[MangaLib][DEBUG] results=" + results.length +
+      " skipped=" + JSON.stringify(skipped));
     return results;
   } catch (error) {
     console.error("[MangaLib] Ошибка в searchResults:", error);
