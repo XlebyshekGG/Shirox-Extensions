@@ -285,7 +285,9 @@ async function fetchApiJson(path) {
 
 /**
  * Возвращает базовый URL сервера изображений для страниц глав.
- * Берёт сервер "compress" из /api/constants (самый стабильный), с запасным вариантом.
+ * Берёт сервер "compress" из /api/constants. Основной сервер "main" MangaLib
+ * сейчас отвечает 403 для запросов из Shirox, поэтому использовать его нельзя:
+ * чтение перестанет загружать страницы.
  *
  * @returns {Promise<string>} Базовый URL сервера изображений.
  */
@@ -298,6 +300,7 @@ async function getImageBase() {
     const servers = Array.isArray(data.imageServers) ? data.imageServers : [];
 
     var preferred = null;
+    var compressed = null;
     var fallback = null;
 
     for (var i = 0; i < servers.length; i++) {
@@ -307,12 +310,16 @@ async function getImageBase() {
       var ids = Array.isArray(server.site_ids) ? server.site_ids : null;
       if (ids && ids.length && ids.indexOf(SITE_ID) === -1) continue;
 
-      if (server.id === "compress" && !preferred) preferred = server;
+      if (server.id === "main" && !preferred) preferred = server;
+      if (server.id === "compress" && !compressed) compressed = server;
       if (!fallback) fallback = server;
     }
 
-    var chosen = (preferred || fallback || {}).url || "";
+    // main is intentionally not selected: it returns 403 from the module runtime.
+    var chosen = (compressed || fallback || preferred || {}).url || "";
     cachedImageBase = trimTrailingSlash(chosen) || FALLBACK_IMAGE_BASE;
+    console.log("[MangaLib] Сервер страниц: " + cachedImageBase +
+      (compressed ? " (compress)" : " (fallback)"));
   } catch (error) {
     console.error("[MangaLib] Не удалось получить список серверов изображений:", error);
     cachedImageBase = FALLBACK_IMAGE_BASE;
