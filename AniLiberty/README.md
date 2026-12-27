@@ -6,6 +6,7 @@
 
 - `AniLiberty_Shirox_Module.js` — код модуля.
 - `AniLiberty_Shirox_Manifest.json` — манифест (`"type": "anime"`).
+- `CHANGELOG.md` — журнал изменений модуля.
 
 ## Установка
 

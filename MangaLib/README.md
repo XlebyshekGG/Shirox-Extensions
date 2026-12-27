@@ -6,6 +6,7 @@
 
 - `MangaLib_Shirox_Module.js` — код модуля.
 - `MangaLib_Shirox_Manifest.json` — манифест (`"type": "manga"`).
+- `CHANGELOG.md` — журнал изменений модуля.
 
 ## Установка
 
