@@ -691,10 +691,10 @@ async function searchResults(keyword) {
 
     console.log("[MangaLib] searchResults: " + query);
 
+    // Site-Id is already sent as a header. Omitting the bracketed query
+    // parameter avoids a different interpretation by URLSession/proxies.
     const path =
-      "/api/manga?page=1&site_id[]=" +
-      encodeURIComponent(String(SITE_ID)) +
-      "&q=" +
+      "/api/manga?page=1&q=" +
       encodeURIComponent(query);
 
     const raw = await fetchApiJson(path);
