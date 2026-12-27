@@ -13,20 +13,18 @@
 const SITE_BASE = "https://aniliberty.top";
 const API_BASE = `${SITE_BASE}/api/v1`;
 
-const USER_AGENT =
-  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+// User-Agent в заголовках не задаём: fetchv2 подставит UA рантайма Shirox
+// (стандартный браузерный или кастомный из настроек приложения) на любой платформе.
 
 // Стандартные заголовки для запросов к JSON API
 const DEFAULT_HEADERS = {
-  "Accept": "application/json",
-  "User-Agent": USER_AGENT
+  "Accept": "application/json"
 };
 
 // Заголовки, которые передаются плееру и фоновому загрузчику Shirox
 const STREAM_HEADERS = {
   "Referer": `${SITE_BASE}/`,
   "Origin": SITE_BASE,
-  "User-Agent": USER_AGENT,
   "Accept": "*/*"
 };
 

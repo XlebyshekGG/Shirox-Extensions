@@ -6,6 +6,14 @@ LibGroup (AnimeLib, не AniLiberty). Все даты — 2026-12-27. Посто
 
 `https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/AnimeLib/AnimeLib_Shirox_Manifest.json`
 
+## 1.0.10 — UA рантайма вместо прописанного
+
+- User-Agent убран из заголовков модуля полностью (включая отдельный
+  Android UA для Kodik): `fetchv2` сам подставляет UA рантайма Shirox
+  (стандартный браузерный или кастомный из настроек приложения) —
+  одинаково на iOS, Android-варианте приложения и macOS. Никакой строки UA
+  в коде модуля больше нет.
+
 ## 1.0.8 — Kodik пачками и читаемые ошибки в журнале
 
 - Kodik-студии разбираются пачками по 4 параллельно вместо всех разом:

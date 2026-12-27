@@ -36,11 +36,9 @@ const SITE_ID = 5;
 const ANIME_LIB_ACCESS_TOKEN = "";
 const ANIME_LIB_REFRESH_TOKEN = "";
 
-const USER_AGENT =
-  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
-
-// Kodik проверяет Referer страницы плеера; в AniYomi для Kodik ходит Android UA.
-const KODIK_USER_AGENT = "Mozilla/5.0 (Android)";
+// User-Agent нигде не прописываем (в т.ч. для Kodik): fetchv2 подставит UA рантайма
+// Shirox (стандартный браузерный или кастомный из настроек приложения) на любой платформе.
+// Kodik при этом проверяет Referer страницы плеера — он задаётся в заголовках ниже.
 
 // Заголовки запросов к API (зеркалят интерсептор AniYomi Animelib).
 const API_HEADERS = {
@@ -49,28 +47,24 @@ const API_HEADERS = {
   "Origin": SITE_BASE,
   "Site-Id": String(SITE_ID),
   "Referer": SITE_BASE + "/",
-  "X-Requested-With": "XMLHttpRequest",
-  "User-Agent": USER_AGENT
+  "X-Requested-With": "XMLHttpRequest"
 };
 
 // Заголовки для нативных HLS-потоков Animelib (плеер и фоновый загрузчик Shirox).
 const STREAM_HEADERS = {
   "Referer": SITE_BASE + "/",
   "Origin": SITE_BASE,
-  "User-Agent": USER_AGENT,
   "Accept": "*/*"
 };
 
 // Заголовки для Kodik-потоков: CDN сегментов проверяет Referer плеера Kodik.
 const KODIK_STREAM_HEADERS = {
   "Referer": "https://kodikplayer.com/",
-  "User-Agent": KODIK_USER_AGENT,
   "Accept": "*/*"
 };
 
 const KODIK_PAGE_HEADERS = {
   "Referer": SITE_BASE + "/",
-  "User-Agent": KODIK_USER_AGENT,
   "Accept": "text/html,application/xhtml+xml,*/*;q=0.8"
 };
 
@@ -195,8 +189,7 @@ async function refreshAccessToken(base) {
           "Content-Type": "application/json",
           "Origin": SITE_BASE,
           "Referer": SITE_BASE + "/",
-          "Site-Id": String(SITE_ID),
-          "User-Agent": USER_AGENT
+          "Site-Id": String(SITE_ID)
         },
         payload
       );
@@ -583,7 +576,7 @@ async function getKodikEncodeScript(scriptUrl) {
   if (!scriptUrl) return cachedKodikEncodeScript || "";
 
   try {
-    const res = await httpRequest("GET", scriptUrl, { "User-Agent": KODIK_USER_AGENT }, null);
+    const res = await httpRequest("GET", scriptUrl, {}, null);
     if (!res.ok) return "";
 
     const js = res.text || "";
@@ -683,7 +676,6 @@ async function kodikStream(player) {
     {
       "Referer": SITE_BASE + "/",
       "Origin": SITE_BASE,
-      "User-Agent": KODIK_USER_AGENT,
       "Accept": "application/json",
       "Content-Type": "application/x-www-form-urlencoded"
     },

@@ -31,7 +31,6 @@ https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/AniLiberty/
 | --- | --- |
 | `SITE_BASE` | Домен источника (`https://aniliberty.top`). При смене зеркала меняется здесь. |
 | `API_BASE` | База API v1 (`${SITE_BASE}/api/v1`). |
-| `USER_AGENT` | Мобильный User-Agent для запросов. |
 | `STREAM_HEADERS` | Заголовки, которые передаются плееру и загрузчику для HLS-потоков. |
 
 ## Особенности реализации

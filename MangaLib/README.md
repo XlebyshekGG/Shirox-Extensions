@@ -48,7 +48,6 @@ https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/Ma
 | `API_MIRRORS` | Список резервных доменов API на случай недоступности основного. |
 | `FALLBACK_IMAGE_BASE` | Сервер изображений, если `/api/constants` не ответил. |
 | `SITE_ID` | ID MangaLib в LibGroup API (`1`), менять не нужно. |
-| `USER_AGENT` | User-Agent для запросов. |
 
 ## Ограничения
 
