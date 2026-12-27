@@ -1,0 +1,16 @@
+{
+  "sourceName": "MangaLib",
+  "iconUrl": "https://mangalib.me/static/images/logo/ml/icon-180.png",
+  "author": {
+    "name": "XlebyshekGG",
+    "icon": "https://github.com/XlebyshekGG.png"
+  },
+  "version": "1.0.3",
+  "language": "Russian",
+  "baseUrl": "https://mangalib.me",
+  "searchBaseUrl": "https://mangalib.me/ru/manga?q=%s",
+  "scriptUrl": "https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/MangaLib_Shirox_Module.js?v=1.0.3",
+  "type": "manga",
+  "asyncJS": true,
+  "softsub": false
+}

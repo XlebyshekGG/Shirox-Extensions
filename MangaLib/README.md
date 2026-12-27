@@ -12,7 +12,7 @@
 По ссылке на манифест:
 
 ```text
-https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/MangaLib_Shirox_Manifest_1.0.2.json
+https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/MangaLib_Shirox_Manifest_1.0.3.json
 ```
 
 Или локально из файлов:

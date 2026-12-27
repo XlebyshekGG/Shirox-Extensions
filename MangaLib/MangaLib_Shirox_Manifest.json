@@ -5,11 +5,11 @@
     "name": "XlebyshekGG",
     "icon": "https://github.com/XlebyshekGG.png"
   },
-  "version": "1.0.2",
+  "version": "1.0.3",
   "language": "Russian",
   "baseUrl": "https://mangalib.me",
   "searchBaseUrl": "https://mangalib.me/ru/manga?q=%s",
-  "scriptUrl": "https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/MangaLib_Shirox_Module.js?v=1.0.2",
+  "scriptUrl": "https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/MangaLib_Shirox_Module.js?v=1.0.3",
   "type": "manga",
   "asyncJS": true,
   "softsub": false

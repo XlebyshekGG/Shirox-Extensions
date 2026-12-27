@@ -645,7 +645,18 @@ async function searchResults(keyword) {
       encodeURIComponent(query);
 
     const raw = await fetchApiJson(path);
-    const items = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.data) ? raw.data : []);
+    const items = Array.isArray(raw)
+      ? raw
+      : (raw && Array.isArray(raw.data)
+        ? raw.data
+        : (raw && raw.data && Array.isArray(raw.data.data) ? raw.data.data : []));
+
+    var firstKeys = "";
+    if (items.length && items[0] && typeof items[0] === "object") {
+      try { firstKeys = Object.keys(items[0]).join(","); } catch (keyError) {}
+    }
+    console.log("[MangaLib] searchResults: записей " + items.length +
+      (firstKeys ? "; поля " + firstKeys : ""));
 
     // Если запрос на кириллице — показываем русские названия,
     // если на латинице (в т.ч. из карточки AniList) — оригинальные/romaji.
@@ -655,11 +666,15 @@ async function searchResults(keyword) {
 
     for (var i = 0; i < items.length; i++) {
       var item = items[i];
-      if (!item || !item.slug_url) continue;
+      if (!item) continue;
+
+      // API versions use slug_url; some mirrors expose the shorter slug.
+      var itemSlug = item.slug_url || item.slug || item.url;
+      if (!itemSlug) continue;
 
       var title = pickTitle(item, preferRussian);
       var image = pickCover(item.cover);
-      var href = trimTrailingSlash(SITE_BASE) + "/ru/manga/" + encodeURIComponent(item.slug_url);
+      var href = trimTrailingSlash(SITE_BASE) + "/ru/manga/" + encodeURIComponent(itemSlug);
 
       results.push({
         title: title,
