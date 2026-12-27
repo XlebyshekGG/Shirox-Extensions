@@ -34,7 +34,8 @@ https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/AnimeLib/An
 | `API_MIRRORS` | Список доменов API LibGroup; при ошибке основного пробуются остальные. |
 | `SITE_ID` | ID AnimeLib в LibGroup API (`5`), менять не нужно. |
 | `USER_AGENT` | Мобильный User-Agent для запросов. |
-| `KODIK_MAX_TEAMS` | Сколько студий Kodik разбирать за одно открытие серии (по умолчанию 16). |
+| `KODIK_MAX_TEAMS` | Сколько студий Kodik разбирать за одно открытие серии (по умолчанию 10). |
+| `NATIVE_MAX_TEAMS` | Сколько студий нативного плеера Animelib разбирать за одно открытие серии (по умолчанию 12). |
 | `ANIME_LIB_ACCESS_TOKEN` | Необязательный OAuth access-токен аккаунта AnimeLib (пусто — публичный режим). |
 | `ANIME_LIB_REFRESH_TOKEN` | Необязательный refresh-токен для автообновления access-токена. |
 

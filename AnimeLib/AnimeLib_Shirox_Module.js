@@ -77,11 +77,14 @@ const KODIK_PAGE_HEADERS = {
 // Запасной домен обложек, если API вернул относительный путь.
 const COVER_FALLBACK_BASE = "https://cover.hentaicdn.org";
 
-// Сколько Kodik-студий озвучки разбирать за одно открытие серии.
-const KODIK_MAX_TEAMS = 16;
+// Сколько студий каждого плеера разбирать за одно открытие серии.
+// Shirox даёт extractStreamUrl бюджет 90 с — лимиты держат время влезшим.
+const KODIK_MAX_TEAMS = 10;
+const NATIVE_MAX_TEAMS = 12;
 
 // Кэши на время жизни JS-контекста.
 var cachedVideoServers = null;
+var cachedVideoServersById = null;
 var cachedVideoServerIndex = -1;
 var cachedKodikScriptUrl = "";
 var cachedKodikEncodeScript = "";
@@ -500,19 +503,70 @@ async function getVideoServers() {
   if (cachedVideoServers) return cachedVideoServers;
 
   var servers = [];
+  var byId = {};
   try {
     const raw = await fetchApiJson("/api/constants?fields[]=videoServers");
     const list = raw && raw.data && Array.isArray(raw.data.videoServers) ? raw.data.videoServers : [];
     for (var i = 0; i < list.length; i++) {
       var url = trimTrailingSlash(list[i] && list[i].url);
-      if (url) servers.push(url);
+      if (url) {
+        servers.push(url);
+        if (list[i].id) byId[String(list[i].id)] = url;
+      }
     }
   } catch (error) {
     console.error("[AnimeLib] Не удалось получить список видеосерверов:", error);
   }
 
   cachedVideoServers = servers;
+  cachedVideoServersById = byId;
   return servers;
+}
+
+/**
+ * Строит потоки нативного плеера Animelib без сетевых проб: сервер выбирается
+ * по video_domain плеера (или кэш/первый из constants). Сетевой перебор
+ * серверов здесь съедал весь 90-секундный бюджет extractStreamUrl.
+ */
+function nativePlayerStreams(player) {
+  var teamName = player.team && player.team.name ? String(player.team.name) : "Animelib";
+  var servers = cachedVideoServers || [];
+
+  var serverUrl = "";
+  if (player.video_domain && cachedVideoServersById && cachedVideoServersById[player.video_domain]) {
+    serverUrl = cachedVideoServersById[player.video_domain];
+  } else if (cachedVideoServerIndex >= 0 && servers[cachedVideoServerIndex]) {
+    serverUrl = servers[cachedVideoServerIndex];
+  } else if (servers.length) {
+    serverUrl = servers[0];
+  }
+
+  var subtitles = [];
+  if (Array.isArray(player.subtitles)) {
+    for (var s = 0; s < player.subtitles.length; s++) {
+      var sub = player.subtitles[s];
+      var subUrl = fixUrl(sub.src, serverUrl);
+      if (!subUrl) continue;
+      var label = teamName + " (" + (sub.format || "subs") + ")";
+      subtitles.push({ url: subUrl, lang: label, label: label });
+    }
+  }
+
+  var streams = [];
+  var qualities = player.video && Array.isArray(player.video.quality) ? player.video.quality : [];
+  for (var q = 0; q < qualities.length; q++) {
+    var href = cleanText(qualities[q].href);
+    if (!href) continue;
+    var url = fixUrl(href, serverUrl);
+    if (!url) continue;
+    streams.push({
+      title: teamName + " (" + qualities[q].quality + "p Animelib)",
+      streamUrl: url,
+      headers: STREAM_HEADERS
+    });
+  }
+
+  return { streams: streams, subtitles: subtitles };
 }
 
 // ==================== KODIK ====================
@@ -831,62 +885,40 @@ async function extractStreamUrl(url) {
     const streams = [];
     var subtitles = [];
 
-    // Нативный плеер Animelib: качества лежат на videoServers из /api/constants.
-    var nativePlayers = usable.filter(function (p) {
+    var nativePlayersAll = usable.filter(function (p) {
       return p.player && String(p.player).toLowerCase() === "animelib" && p.video && Array.isArray(p.video.quality);
     });
+    var kodikPlayersAll = usable.filter(function (p) {
+      return p.player && String(p.player).toLowerCase() === "kodik" && p.src;
+    });
 
-    if (nativePlayers.length) {
-      const servers = await getVideoServers();
+    console.log("[AnimeLib] extractStreamUrl: плееров animelib=" + nativePlayersAll.length +
+      ", kodik=" + kodikPlayersAll.length);
 
-      for (var n = 0; n < nativePlayers.length; n++) {
-        const player = nativePlayers[n];
-        const teamName = player.team && player.team.name ? String(player.team.name) : "Animelib";
+    // Нативный плеер Animelib: сервер — по video_domain плеера, без сетевых проб
+    // и с лимитом студий, иначе перебор съедает весь бюджет вызова (90 с в Shirox).
+    var seenNative = {};
+    var nativeLimited = [];
+    for (var n = 0; n < nativePlayersAll.length && nativeLimited.length < NATIVE_MAX_TEAMS; n++) {
+      var nKey = nativePlayersAll[n].team && nativePlayersAll[n].team.name
+        ? String(nativePlayersAll[n].team.name)
+        : String(nativePlayersAll[n].id || n);
+      if (seenNative[nKey]) continue;
+      seenNative[nKey] = true;
+      nativeLimited.push(nativePlayersAll[n]);
+    }
 
-        if (!subtitles.length && Array.isArray(player.subtitles) && player.subtitles.length) {
-          for (var s = 0; s < player.subtitles.length; s++) {
-            const sub = player.subtitles[s];
-            const subUrl = fixUrl(sub.src, servers[cachedVideoServerIndex] || servers[0] || "");
-            if (!subUrl) continue;
-            const label = teamName + " (" + (sub.format || "subs") + ")";
-            subtitles.push({ url: subUrl, lang: label, label: label });
-          }
-        }
-
-        for (var q = 0; q < player.video.quality.length; q++) {
-          const quality = player.video.quality[q];
-          const href = cleanText(quality.href);
-          if (!href) continue;
-
-          var resolved = "";
-          var bases = servers.length ? servers : [""];
-          var startIndex = cachedVideoServerIndex >= 0 ? cachedVideoServerIndex : 0;
-
-          for (var t = 0; t < bases.length; t++) {
-            const serverIndex = (startIndex + t) % bases.length;
-            const candidate = fixUrl(href, bases[serverIndex]);
-            resolved = await resolveHlsUrl(candidate, STREAM_HEADERS);
-            if (resolved) {
-              cachedVideoServerIndex = serverIndex;
-              break;
-            }
-          }
-
-          if (resolved) {
-            streams.push({
-              title: teamName + " (" + quality.quality + "p Animelib)",
-              streamUrl: resolved,
-              headers: STREAM_HEADERS
-            });
-          }
-        }
+    if (nativeLimited.length) {
+      await getVideoServers();
+      for (var np = 0; np < nativeLimited.length; np++) {
+        var nativeResult = nativePlayerStreams(nativeLimited[np]);
+        for (var ns = 0; ns < nativeResult.streams.length; ns++) streams.push(nativeResult.streams[ns]);
+        if (!subtitles.length && nativeResult.subtitles.length) subtitles = nativeResult.subtitles;
       }
     }
 
     // Kodik: разбираем первые KODIK_MAX_TEAMS студий параллельно.
-    var kodikPlayers = usable.filter(function (p) {
-      return p.player && String(p.player).toLowerCase() === "kodik" && p.src;
-    });
+    var kodikPlayers = kodikPlayersAll;
 
     var seenTeams = {};
     var kodikLimited = [];
