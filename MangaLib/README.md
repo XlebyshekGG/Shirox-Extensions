@@ -50,6 +50,8 @@ https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/Ma
 - Платные/закрытые главы пропускаются; авторизация в MangaLib не используется.
 - Выбор `compress`-сервера изображений зашит в логику (при недоступности `/api/constants`
   используется `FALLBACK_IMAGE_BASE`).
+- При ответе API `403`, `429` или `5xx` Shirox повторяет запрос через Safari-профиль
+  `fetchv2`, доступный в версии 1.0.6 (129).
 
 ## Особенности контракта Shirox
 

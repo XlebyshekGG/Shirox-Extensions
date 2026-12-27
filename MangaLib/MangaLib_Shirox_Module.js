@@ -48,8 +48,12 @@ const USER_AGENT =
 const API_HEADERS = {
   "Accept": "application/json, text/plain, */*",
   "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
+  "Origin": SITE_BASE,
   "Site-Id": String(SITE_ID),
   "Referer": SITE_BASE + "/",
+  "Sec-Fetch-Dest": "empty",
+  "Sec-Fetch-Mode": "cors",
+  "Sec-Fetch-Site": "same-site",
   "User-Agent": USER_AGENT
 };
 
@@ -110,7 +114,21 @@ async function httpGet(url, headers) {
     throw new Error("fetchv2/fetch недоступен в рантайме");
   }
 
-  const response = await fetcher(url, headers || API_HEADERS);
+  const requestHeaders = headers || API_HEADERS;
+  var response = await fetcher(url, requestHeaders);
+
+  // Shirox 1.0.6 supports a Safari impersonation profile in fetchv2. MangaLib's
+  // API can reject a plain URLSession fingerprint even when the same request
+  // works in Safari. Retry only transient access failures so ordinary 404/422
+  // responses keep their original meaning.
+  if (typeof fetchv2 === "function" && response && typeof response.status === "number" &&
+      (response.status === 403 || response.status === 429 || response.status >= 500)) {
+    try {
+      response = await fetchv2(url, requestHeaders, "GET", null, { impersonate: "safari" });
+    } catch (retryError) {
+      // Keep the first response so httpGet can report its HTTP status.
+    }
+  }
   if (!response) {
     throw new Error("Пустой ответ от сервера: " + url);
   }
