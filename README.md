@@ -9,12 +9,14 @@
 | Модуль | Тип | Язык | Манифест |
 | --- | --- | --- | --- |
 | **AniLiberty** | аниме (HLS) | Русский | [`AniLiberty/AniLiberty_Shirox_Manifest.json`](AniLiberty/AniLiberty_Shirox_Manifest.json) |
+| **AnimeLib** | аниме (HLS, Kodik) | Русский | [`AnimeLib/AnimeLib_Shirox_Manifest.json`](AnimeLib/AnimeLib_Shirox_Manifest.json) |
 | **MangaLib** | манга | Русский | [`MangaLib/MangaLib_Shirox_Manifest.json`](MangaLib/MangaLib_Shirox_Manifest.json) |
 
 Прямые ссылки на манифесты (для добавления по URL в Shirox):
 
 ```text
 https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/AniLiberty/AniLiberty_Shirox_Manifest.json
+https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/AnimeLib/AnimeLib_Shirox_Manifest.json
 https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/MangaLib_Shirox_Manifest.json
 ```
 
@@ -38,6 +40,11 @@ https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/Ma
 AniLiberty/
   AniLiberty_Shirox_Module.js       # код модуля (Sora-контракт, JSON-строки)
   AniLiberty_Shirox_Manifest.json   # манифест для Shirox
+  README.md                         # описание и настройки модуля
+
+AnimeLib/
+  AnimeLib_Shirox_Module.js         # код модуля (Sora-контракт, JSON-строки)
+  AnimeLib_Shirox_Manifest.json     # манифест для Shirox
   README.md                         # описание и настройки модуля
 
 MangaLib/

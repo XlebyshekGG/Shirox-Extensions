@@ -1,0 +1,19 @@
+{
+  "sourceName": "AnimeLib",
+  "iconUrl": "https://animelib.org/favicon.ico",
+  "author": {
+    "name": "XlebyshekGG",
+    "icon": "https://github.com/XlebyshekGG.png"
+  },
+  "version": "1.0.2",
+  "language": "Russian",
+  "baseUrl": "https://animelib.org",
+  "searchBaseUrl": "https://animelib.org/ru/anime?q=%s",
+  "scriptUrl": "https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/AnimeLib/AnimeLib_Shirox_Module.js",
+  "type": "anime",
+  "asyncJS": true,
+  "streamAsyncJS": true,
+  "streamType": "HLS",
+  "quality": "720p",
+  "softsub": true
+}
