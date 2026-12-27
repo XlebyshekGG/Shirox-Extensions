@@ -788,14 +788,21 @@ async function extractDetails(url) {
 
     const description = summaryToText(data.summary) || "Описание отсутствует";
 
+    // Ромадзи (name) — первым: по нему трекеры (AniList/Simkl) находят тайтл,
+    // русский rus_name в поиске по трекерам обычно пустой.
     const aliasesList = [];
-    if (data.eng_name) aliasesList.push(cleanText(data.eng_name));
+    function pushAlias(value) {
+      var t = cleanText(value);
+      if (t && aliasesList.indexOf(t) === -1) aliasesList.push(t);
+    }
+    pushAlias(data.name);
+    pushAlias(data.eng_name);
     if (Array.isArray(data.otherNames)) {
       for (var i = 0; i < data.otherNames.length; i++) {
-        if (typeof data.otherNames[i] === "string") aliasesList.push(cleanText(data.otherNames[i]));
+        if (typeof data.otherNames[i] === "string") pushAlias(data.otherNames[i]);
       }
     } else if (typeof data.otherNames === "string" && data.otherNames) {
-      aliasesList.push(cleanText(data.otherNames));
+      pushAlias(data.otherNames);
     }
 
     const airdate = cleanText(data.releaseDateString || data.releaseDate) || "N/A";
