@@ -130,6 +130,26 @@ function extractMangaItems(raw, depth) {
 }
 
 /**
+ * Некоторые версии JavaScriptCore представляют JSON-массив API как обычный
+ * объект. В таком случае ищем сами записи манги по стабильным полям API.
+ */
+function collectMangaObjects(raw, output, seen, depth) {
+  if (!raw || typeof raw !== "object" || (depth || 0) > 7) return;
+  if (seen.indexOf(raw) !== -1) return;
+  seen.push(raw);
+
+  if ((raw.slug_url || raw.slug) && (raw.name || raw.rus_name || raw.eng_name)) {
+    output.push(raw);
+    return;
+  }
+
+  var keys = Object.keys(raw);
+  for (var i = 0; i < keys.length; i++) {
+    collectMangaObjects(raw[keys[i]], output, seen, (depth || 0) + 1);
+  }
+}
+
+/**
  * Выполняет HTTP GET через fetchv2 (рантайм Shirox/Sora) или обычный fetch.
  * Поддерживает ответ как строкой, так и объектом Response с методом .text().
  *
@@ -678,7 +698,12 @@ async function searchResults(keyword) {
       encodeURIComponent(query);
 
     const raw = await fetchApiJson(path);
-    const items = extractMangaItems(raw);
+    var items = extractMangaItems(raw);
+    if (!items.length) {
+      var recovered = [];
+      collectMangaObjects(raw, recovered, [], 0);
+      items = recovered;
+    }
 
     var firstKeys = "";
     var rawKeys = "";
