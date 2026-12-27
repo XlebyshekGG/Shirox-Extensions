@@ -97,6 +97,32 @@ function trimTrailingSlash(value) {
 }
 
 /**
+ * Извлекает список тайтлов из разных форматов ответа API.
+ * У разных зеркал LibGroup встречаются data[], data.items[], items[] и results[].
+ */
+function extractMangaItems(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (!raw || typeof raw !== "object") return [];
+
+  var candidates = [
+    raw.data,
+    raw.items,
+    raw.results,
+    raw.mangas,
+    raw.data && raw.data.data,
+    raw.data && raw.data.items,
+    raw.data && raw.data.results,
+    raw.data && raw.data.mangas
+  ];
+
+  for (var i = 0; i < candidates.length; i++) {
+    if (Array.isArray(candidates[i])) return candidates[i];
+  }
+
+  return [];
+}
+
+/**
  * Выполняет HTTP GET через fetchv2 (рантайм Shirox/Sora) или обычный fetch.
  * Поддерживает ответ как строкой, так и объектом Response с методом .text().
  *
@@ -645,17 +671,18 @@ async function searchResults(keyword) {
       encodeURIComponent(query);
 
     const raw = await fetchApiJson(path);
-    const items = Array.isArray(raw)
-      ? raw
-      : (raw && Array.isArray(raw.data)
-        ? raw.data
-        : (raw && raw.data && Array.isArray(raw.data.data) ? raw.data.data : []));
+    const items = extractMangaItems(raw);
 
     var firstKeys = "";
+    var rawKeys = "";
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      try { rawKeys = Object.keys(raw).join(","); } catch (keyError) {}
+    }
     if (items.length && items[0] && typeof items[0] === "object") {
       try { firstKeys = Object.keys(items[0]).join(","); } catch (keyError) {}
     }
     console.log("[MangaLib] searchResults: записей " + items.length +
+      (rawKeys ? "; ответ " + rawKeys : "") +
       (firstKeys ? "; поля " + firstKeys : ""));
 
     // Если запрос на кириллице — показываем русские названия,
