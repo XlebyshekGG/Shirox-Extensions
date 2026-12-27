@@ -81,8 +81,8 @@ const DETAIL_FIELDS = [
   "artists"
 ];
 
-// Кэш выбранного сервера изображений на время жизни JS-контекста.
-var cachedImageBase = null;
+// Кэш списка серверов изображений на время жизни JS-контекста.
+var cachedImageServers = null;
 
 // ==================== HTTP ====================
 
@@ -284,47 +284,137 @@ async function fetchApiJson(path) {
 }
 
 /**
- * Возвращает базовый URL сервера изображений для страниц глав.
- * Берёт сервер "compress" из /api/constants. Текущая версия Shirox получает
- * только один URL страницы, поэтому используем сервер, который стабильно
- * открывается без доработки самого приложения.
+ * Возвращает упорядоченный список CDN изображений для нашего сайта.
+ * Порядок как в Tachiyomi (LibGroup, режим "auto"): main, secondary,
+ * compress, download. Дубли адресов убираются, запасным последним
+ * всегда идёт FALLBACK_IMAGE_BASE.
  *
- * @returns {Promise<string>} Базовый URL сервера изображений.
+ * @returns {Promise<Array<string>>} Базовые URL серверов изображений.
  */
-async function getImageBase() {
-  if (cachedImageBase) return cachedImageBase;
+async function getImageServers() {
+  if (cachedImageServers) return cachedImageServers;
+
+  var byId = {};
+  var fallback = null;
 
   try {
     const raw = await fetchApiJson("/api/constants?fields[]=imageServers");
     const data = (raw && raw.data) || raw || {};
     const servers = Array.isArray(data.imageServers) ? data.imageServers : [];
 
-    var preferred = null;
-    var compressed = null;
-    var fallback = null;
-
     for (var i = 0; i < servers.length; i++) {
       var server = servers[i];
       if (!server || !server.url) continue;
 
-      var ids = Array.isArray(server.site_ids) ? server.site_ids : null;
-      if (ids && ids.length && ids.indexOf(SITE_ID) === -1) continue;
+      var ids = [];
+      var rawIds = server.site_ids;
+      if (Array.isArray(rawIds)) {
+        ids = rawIds;
+      } else if (rawIds && typeof rawIds === "object") {
+        var idKeys = Object.keys(rawIds);
+        for (var k = 0; k < idKeys.length; k++) ids.push(rawIds[idKeys[k]]);
+      }
+      if (ids.length && ids.indexOf(SITE_ID) === -1 &&
+          ids.indexOf(String(SITE_ID)) === -1) continue;
 
-      if (server.id === "main" && !preferred) preferred = server;
-      if (server.id === "compress" && !compressed) compressed = server;
-      if (!fallback) fallback = server;
+      var serverUrl = trimTrailingSlash(server.url);
+      if (!byId[server.id]) byId[server.id] = serverUrl;
+      if (!fallback) fallback = serverUrl;
     }
-
-    var chosen = (compressed || fallback || preferred || {}).url || "";
-    cachedImageBase = trimTrailingSlash(chosen) || FALLBACK_IMAGE_BASE;
-    console.log("[MangaLib] Сервер страниц: " + cachedImageBase +
-      (compressed ? " (compress)" : " (fallback)"));
   } catch (error) {
     console.error("[MangaLib] Не удалось получить список серверов изображений:", error);
-    cachedImageBase = FALLBACK_IMAGE_BASE;
   }
 
-  return cachedImageBase;
+  var result = [];
+  var order = ["main", "secondary", "compress", "download"];
+  for (var j = 0; j < order.length; j++) {
+    var candidate = byId[order[j]];
+    if (candidate && result.indexOf(candidate) === -1) result.push(candidate);
+  }
+  if (fallback && result.indexOf(fallback) === -1) result.push(fallback);
+  if (result.indexOf(FALLBACK_IMAGE_BASE) === -1) result.push(FALLBACK_IMAGE_BASE);
+
+  cachedImageServers = result;
+  return result;
+}
+
+/**
+ * HEAD-проверка доступности страницы на CDN.
+ * Аналог checkImage() в Tachiyomi LibGroup: успешный HEAD и Content-Length > 600.
+ * Заголовки те же, с которыми Shirox потом загрузит страницу в ридере.
+ *
+ * @param {string} url - Полный адрес страницы на проверяемом сервере.
+ * @param {object} headers - Заголовки запроса.
+ * @returns {Promise<{status:number, contentLength:number|null}>}
+ */
+async function httpHead(url, headers) {
+  var result = { status: 0, contentLength: null };
+
+  try {
+    var response = null;
+    if (typeof fetchv2 === "function") {
+      response = await fetchv2(url, headers || IMAGE_HEADERS, "HEAD", null, null);
+    } else if (typeof fetch === "function") {
+      response = await fetch(url, { method: "HEAD", headers: headers || IMAGE_HEADERS });
+    }
+    if (!response || typeof response.status !== "number") return result;
+
+    result.status = response.status;
+
+    var contentLength = null;
+    var h = response.headers;
+    if (h) {
+      if (typeof h.get === "function") {
+        contentLength = h.get("content-length");
+      } else if (typeof h === "object") {
+        var keys = Object.keys(h);
+        for (var i = 0; i < keys.length; i++) {
+          if (String(keys[i]).toLowerCase() === "content-length") {
+            contentLength = h[keys[i]];
+            break;
+          }
+        }
+      }
+    }
+
+    var parsed = contentLength == null ? null : Number(contentLength);
+    result.contentLength = parsed != null && isFinite(parsed) ? parsed : null;
+  } catch (error) {
+    console.error("[MangaLib] HEAD-проверка не удалась для " + url + ":", error);
+  }
+
+  return result;
+}
+
+/**
+ * Выбирает сервер изображений для главы: пробует HEAD-запросом первой
+ * страницы кандидаты по порядку (main -> secondary -> compress) и берёт
+ * первый рабочий — как режим "auto" в Tachiyomi. Если не прошёл ни один,
+ * остаётся последний кандидат (compress / FALLBACK_IMAGE_BASE).
+ *
+ * @param {string} samplePath - Путь первой страницы главы (для пробы).
+ * @returns {Promise<string>} Базовый URL выбранного сервера.
+ */
+async function chooseImageBase(samplePath) {
+  var servers = await getImageServers();
+
+  if (samplePath) {
+    for (var i = 0; i < servers.length; i++) {
+      var probeUrl = resolvePageUrl(samplePath, servers[i]);
+      if (!probeUrl) continue;
+
+      var head = await httpHead(probeUrl, IMAGE_HEADERS);
+      var ok = head.status >= 200 && head.status < 300 &&
+        (head.contentLength === null || head.contentLength > 600);
+      console.log("[MangaLib] Сервер " + servers[i] + ": HEAD " + head.status +
+        " len=" + head.contentLength + (ok ? " — выбран" : ""));
+      if (ok) return servers[i];
+    }
+  }
+
+  var fallbackBase = servers.length ? servers[servers.length - 1] : FALLBACK_IMAGE_BASE;
+  console.log("[MangaLib] Сервер страниц: " + fallbackBase + " (HEAD-проверка не пройдена)");
+  return fallbackBase;
 }
 
 // ==================== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ====================
@@ -956,12 +1046,18 @@ async function extractImages(url) {
       path += "&branch_id=" + encodeURIComponent(target.branchId);
     }
 
-    const responses = await Promise.all([fetchApiJson(path), getImageBase()]);
-    const raw = responses[0];
-    const imageBase = responses[1];
+    const raw = await fetchApiJson(path);
 
     const chapter = (raw && raw.data) || raw || {};
     const rawPages = Array.isArray(chapter.pages) ? chapter.pages : [];
+
+    // Сервер выбирается HEAD-пробой первой страницы (main -> secondary -> compress),
+    // как режим "auto" в Tachiyomi; см. chooseImageBase.
+    var samplePath = "";
+    for (var s = 0; s < rawPages.length; s++) {
+      if (rawPages[s] && rawPages[s].url) { samplePath = rawPages[s].url; break; }
+    }
+    const imageBase = await chooseImageBase(samplePath);
 
     // Сортируем по номеру страницы (slug/index), сохраняя исходный порядок при равенстве.
     var decorated = [];
