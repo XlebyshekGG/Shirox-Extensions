@@ -80,6 +80,7 @@ const NATIVE_MAX_TEAMS = 12;
 var cachedVideoServers = null;
 var cachedVideoServersById = null;
 var cachedVideoServerIndex = -1;
+var nativeDebugLogged = false;
 var cachedKodikScriptUrl = "";
 var cachedKodikEncodeScript = "";
 
@@ -312,17 +313,24 @@ function extractList(data) {
 function fixUrl(href, base) {
   var u = cleanText(href);
   if (!u) return "";
-  if (/^https?:\/\//i.test(u)) return u;
-  if (u.indexOf("//") === 0) return "https:" + u;
+  if (/^https?:\/\//i.test(u)) return encodeUrlString(u);
+  if (u.indexOf("//") === 0) return encodeUrlString("https:" + u);
 
   var b = trimTrailingSlash(base || "");
-  if (!b) return u;
+  if (!b) return encodeUrlString(u);
 
   if (u.indexOf("/") === 0) {
     var originMatch = b.match(/^(https?:\/\/[^/]+)/);
-    return (originMatch ? originMatch[1] : b) + u;
+    return encodeUrlString((originMatch ? originMatch[1] : b) + u);
   }
-  return b + "/" + u;
+  return encodeUrlString(b + "/" + u);
+}
+
+function encodeUrlString(s) {
+  // Главный видеосервер в constants содержит кириллическую «а» в пути (/.аs/):
+  // Swift URL(string:) такие адреса может не принять, поэтому не-ASCII
+  // в собранном URL обязательно percent-encode'им.
+  try { return encodeURI(s); } catch (e) { return s; }
 }
 
 /**
@@ -531,6 +539,20 @@ function qualityRank(quality) {
 }
 
 /**
+ * Заголовки нативных потоков: Referer/Origin сайта + Bearer-токен аккаунта,
+ * если задан (нативному CDN может требоваться авторизация, как и API).
+ */
+function buildNativeStreamHeaders() {
+  var headers = {
+    "Referer": SITE_BASE + "/",
+    "Origin": SITE_BASE,
+    "Accept": "*/*"
+  };
+  if (currentAccessToken) headers["Authorization"] = "Bearer " + currentAccessToken;
+  return headers;
+}
+
+/**
  * Строит потоки нативного плеера Animelib без сетевых проб: сервер выбирается
  * по video_domain плеера (или кэш/первый из constants). Сетевой перебор
  * серверов здесь съедал весь 90-секундный бюджет extractStreamUrl.
@@ -569,8 +591,14 @@ function nativePlayerStreams(player) {
     streams.push({
       title: qualityRank(qualities[q].quality) + " " + qualities[q].quality + "p · Animelib · " + teamName,
       streamUrl: url,
-      headers: STREAM_HEADERS
+      headers: buildNativeStreamHeaders()
     });
+  }
+
+  if (streams.length && !nativeDebugLogged) {
+    nativeDebugLogged = true;
+    var parts = streams[0].streamUrl.replace(/^https?:\/\//, "").split("/");
+    console.log("[AnimeLib] native sample: " + parts[0] + "/" + (parts[1] || "") + "/" + String(parts[2] || "").slice(0, 40));
   }
 
   return { streams: streams, subtitles: subtitles };

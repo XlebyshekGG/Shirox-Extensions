@@ -5,7 +5,7 @@
     "name": "XlebyshekGG",
     "icon": "https://github.com/XlebyshekGG.png"
   },
-  "version": "1.0.13",
+  "version": "1.0.14",
   "language": "Russian",
   "baseUrl": "https://animelib.org",
   "searchBaseUrl": "https://animelib.org/ru/anime?q=%s",
