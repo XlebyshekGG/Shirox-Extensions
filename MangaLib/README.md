@@ -12,7 +12,7 @@
 По ссылке на манифест:
 
 ```text
-https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/MangaLib_Shirox_Manifest.json
+https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/MangaLib_Shirox_Manifest_1.0.2.json
 ```
 
 Или локально из файлов:
@@ -21,6 +21,10 @@ https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/Ma
 2. Выберите `.js`-скрипт и `.json`-манифест из этой папки.
 3. Убедитесь, что активным выбран модуль **MangaLib** (тип «манга»), и ищите тайтлы
    на русском или латиницей.
+
+После выбора строка MangaLib должна оставаться отмеченной галочкой. Если в журнале
+нет строк `[MangaLib] searchResults`, поиск выполняется через AniList, потому что
+модуль не выбран активным.
 
 Для локальной установки без хостинга можно также вставить содержимое `.js` во встроенный
 редактор и заполнить поля вручную: тип — `manga`, язык — `Russian`, базовый URL — `https://mangalib.me`.

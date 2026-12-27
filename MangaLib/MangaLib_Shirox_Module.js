@@ -636,6 +636,8 @@ async function searchResults(keyword) {
     const query = cleanText(keyword);
     if (!query) return [];
 
+    console.log("[MangaLib] searchResults: " + query);
+
     const path =
       "/api/manga?page=1&site_id[]=" +
       encodeURIComponent(String(SITE_ID)) +
@@ -669,6 +671,7 @@ async function searchResults(keyword) {
       });
     }
 
+    console.log("[MangaLib] searchResults: найдено " + results.length);
     return results;
   } catch (error) {
     console.error("[MangaLib] Ошибка в searchResults:", error);
