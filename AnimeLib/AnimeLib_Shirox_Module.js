@@ -319,11 +319,10 @@ function fixUrl(href, base) {
   var b = trimTrailingSlash(base || "");
   if (!b) return encodeUrlString(u);
 
-  if (u.indexOf("/") === 0) {
-    var originMatch = b.match(/^(https?:\/\/[^/]+)/);
-    return encodeUrlString((originMatch ? originMatch[1] : b) + u);
-  }
-  return encodeUrlString(b + "/" + u);
+  // База — префикс, а не origin: у главного видеосервера путь с сегментом
+  // (/.аs/), и относительные href'ы лежат именно под этим префиксом.
+  // Склейка через origin отрезала префикс и давала 404.
+  return encodeUrlString(b + "/" + u.replace(/^\/+/, ""));
 }
 
 function encodeUrlString(s) {
