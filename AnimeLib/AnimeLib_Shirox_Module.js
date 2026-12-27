@@ -517,6 +517,20 @@ async function getVideoServers() {
 }
 
 /**
+ * Ранговый префикс качества для названий потоков: Shirox сортирует список
+ * потоков лексикографически по title, поэтому без префикса порядок выходит
+ * «1080p < 2160p < 360p < 720p». С рангами ①–⑤ лучшее качество — сверху.
+ */
+function qualityRank(quality) {
+  var n = Number(quality);
+  if (n >= 2160) return "①";
+  if (n >= 1080) return "②";
+  if (n >= 720) return "③";
+  if (n >= 480) return "④";
+  return "⑤";
+}
+
+/**
  * Строит потоки нативного плеера Animelib без сетевых проб: сервер выбирается
  * по video_domain плеера (или кэш/первый из constants). Сетевой перебор
  * серверов здесь съедал весь 90-секундный бюджет extractStreamUrl.
@@ -553,7 +567,7 @@ function nativePlayerStreams(player) {
     var url = fixUrl(href, serverUrl);
     if (!url) continue;
     streams.push({
-      title: teamName + " (" + qualities[q].quality + "p Animelib)",
+      title: qualityRank(qualities[q].quality) + " " + teamName + " (" + qualities[q].quality + "p Animelib)",
       streamUrl: url,
       headers: STREAM_HEADERS
     });
@@ -702,7 +716,7 @@ async function kodikStream(player) {
     var resolved = await resolveHlsUrl(hlsUrl, KODIK_STREAM_HEADERS);
     if (resolved) {
       return {
-        title: teamName + " (" + qualityKeys[q][0] + "p Kodik)",
+        title: qualityRank(qualityKeys[q][0]) + " " + teamName + " (" + qualityKeys[q][0] + "p Kodik)",
         streamUrl: resolved,
         headers: KODIK_STREAM_HEADERS
       };
