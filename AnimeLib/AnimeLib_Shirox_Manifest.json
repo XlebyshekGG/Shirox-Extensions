@@ -1,11 +1,11 @@
 {
   "sourceName": "AnimeLib",
-  "iconUrl": "https://v5.animelib.org/static/images/logo/al/icon-180.png",
+  "iconUrl": "https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/AnimeLib/icon-180.png",
   "author": {
     "name": "XlebyshekGG",
     "icon": "https://github.com/XlebyshekGG.png"
   },
-  "version": "1.0.3",
+  "version": "1.0.4",
   "language": "Russian",
   "baseUrl": "https://animelib.org",
   "searchBaseUrl": "https://animelib.org/ru/anime?q=%s",

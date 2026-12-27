@@ -1,11 +1,11 @@
 {
   "sourceName": "AniLiberty",
-  "iconUrl": "https://aniliberty.top/static/favicon.ico",
+  "iconUrl": "https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/AniLiberty/favicon.ico",
   "author": {
     "name": "XlebyshekGG",
     "icon": "https://github.com/XlebyshekGG.png"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "language": "Russian",
   "baseUrl": "https://aniliberty.top",
   "searchBaseUrl": "https://aniliberty.top/anime/releases?search=%s",
