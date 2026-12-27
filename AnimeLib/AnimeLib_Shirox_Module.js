@@ -219,6 +219,11 @@ async function refreshAccessToken(base) {
 
 async function fetchJsonFrom(base, path) {
   const res = await httpRequest("GET", base + path, buildApiHeaders(), null);
+  if (path.indexOf("/api/anime?") === 0) {
+    var preview = String(res.text || "").replace(/\s+/g, " ").slice(0, 180);
+    console.log("[AnimeLib][DEBUG] HTTP search status=" + res.status +
+      " url=" + res.url + " body=" + preview);
+  }
   if (!res.ok) {
     var httpError = new Error("HTTP " + res.status + " для " + res.url);
     httpError.status = res.status;
@@ -676,8 +681,10 @@ async function searchResults(keyword) {
 
     console.log("[AnimeLib] searchResults: " + query);
 
+    // Без site_id[]/links[] в URL: площадка уже указана заголовком Site-Id,
+    // а скобочные параметры на iOS-рантайме ломали поиск по кириллице в 0 результатов.
     const raw = await fetchApiJson(
-      "/api/anime?page=1&site_id[]=" + SITE_ID + "&links[]=&q=" + encodeURIComponent(query)
+      "/api/anime?page=1&q=" + encodeURIComponent(query)
     );
     const items = extractList(raw && raw.data);
 
