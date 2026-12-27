@@ -34,7 +34,8 @@ https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/Ma
 - Поиск по русским, английским и romaji-названиям (через `GET /api/manga`).
 - Описание (ProseMirror `summary` → обычный текст) и теги: тип, возраст, статус, год, жанры, часть тегов.
 - Список глав: основная ветка перевода из `/api/branches/{id}`, пропуск платных/закрытых глав.
-- Страницы главы: сервер изображений `compress` из `/api/constants`, с запасным `https://img3.cdnlibs.org`.
+- Страницы главы: основной сервер `main` из `/api/constants`; актуальный Shirox с
+  fallback-ридером автоматически пробует `secondary` и `compress`, если CDN отвечает ошибкой.
 - Обложкам и страницам передаётся `Referer: https://mangalib.me/` — без него CDN отдаёт 403.
 
 ## Настройки в начале `.js`
@@ -52,8 +53,7 @@ https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/MangaLib/Ma
 
 - Показывается первая страница выдачи поиска (до 60 тайтлов) — без пагинации.
 - Платные/закрытые главы пропускаются; авторизация в MangaLib не используется.
-- Выбор `compress`-сервера изображений зашит в логику (при недоступности `/api/constants`
-  используется `FALLBACK_IMAGE_BASE`).
+- При недоступности `/api/constants` используется `FALLBACK_IMAGE_BASE`.
 - При ответе API `403`, `429` или `5xx` Shirox повторяет запрос через Safari-профиль
   `fetchv2`, доступный в версии 1.0.6 (129).
 

@@ -285,9 +285,8 @@ async function fetchApiJson(path) {
 
 /**
  * Возвращает базовый URL сервера изображений для страниц глав.
- * Берёт сервер "compress" из /api/constants. Основной сервер "main" MangaLib
- * сейчас отвечает 403 для запросов из Shirox, поэтому использовать его нельзя:
- * чтение перестанет загружать страницы.
+ * Берёт основной сервер "main" из /api/constants. iOS-ридер Shirox пробует
+ * альтернативный CDN, если основной URL отвечает ошибкой.
  *
  * @returns {Promise<string>} Базовый URL сервера изображений.
  */
@@ -315,11 +314,10 @@ async function getImageBase() {
       if (!fallback) fallback = server;
     }
 
-    // main is intentionally not selected: it returns 403 from the module runtime.
-    var chosen = (compressed || fallback || preferred || {}).url || "";
+    var chosen = (preferred || compressed || fallback || {}).url || "";
     cachedImageBase = trimTrailingSlash(chosen) || FALLBACK_IMAGE_BASE;
     console.log("[MangaLib] Сервер страниц: " + cachedImageBase +
-      (compressed ? " (compress)" : " (fallback)"));
+      (preferred ? " (main)" : " (fallback)"));
   } catch (error) {
     console.error("[MangaLib] Не удалось получить список серверов изображений:", error);
     cachedImageBase = FALLBACK_IMAGE_BASE;
