@@ -100,23 +100,30 @@ function trimTrailingSlash(value) {
  * Извлекает список тайтлов из разных форматов ответа API.
  * У разных зеркал LibGroup встречаются data[], data.items[], items[] и results[].
  */
-function extractMangaItems(raw) {
+function extractMangaItems(raw, depth) {
   if (Array.isArray(raw)) return raw;
-  if (!raw || typeof raw !== "object") return [];
+  if (!raw || typeof raw !== "object" || (depth || 0) > 5) return [];
 
-  var candidates = [
-    raw.data,
-    raw.items,
-    raw.results,
-    raw.mangas,
-    raw.data && raw.data.data,
-    raw.data && raw.data.items,
-    raw.data && raw.data.results,
-    raw.data && raw.data.mangas
-  ];
+  // Some JavaScript bridges expose a JSON array as an object with numeric keys.
+  var numericKeys = Object.keys(raw).filter(function (key) {
+    return /^(0|[1-9]\d*)$/.test(key);
+  }).sort(function (a, b) { return Number(a) - Number(b); });
+  if (numericKeys.length) {
+    return numericKeys.map(function (key) { return raw[key]; });
+  }
 
-  for (var i = 0; i < candidates.length; i++) {
-    if (Array.isArray(candidates[i])) return candidates[i];
+  var preferred = ["data", "items", "results", "mangas", "list", "entries"];
+  for (var i = 0; i < preferred.length; i++) {
+    var value = raw[preferred[i]];
+    var found = extractMangaItems(value, (depth || 0) + 1);
+    if (found.length) return found;
+  }
+
+  // Last fallback for an unexpected pagination envelope.
+  var keys = Object.keys(raw);
+  for (var j = 0; j < keys.length; j++) {
+    var nested = extractMangaItems(raw[keys[j]], (depth || 0) + 1);
+    if (nested.length) return nested;
   }
 
   return [];
