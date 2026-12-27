@@ -931,17 +931,25 @@ async function extractStreamUrl(url) {
       kodikLimited.push(kodikPlayers[k]);
     }
 
-    const kodikResults = await Promise.all(
-      kodikLimited.map(async function (player) {
-        try {
-          return await kodikStream(player);
-        } catch (error) {
-          const name = player.team && player.team.name ? player.team.name : "?";
-          console.error("[AnimeLib] Kodik не разобрался для студии " + name + ":", error);
-          return null;
-        }
-      })
-    );
+    // Пачками по 4: разом все 10 потоков Kodik пробивали лимиты/CDN
+    // и часть студий отваливалась по сети.
+    var kodikResults = [];
+    for (var kb = 0; kb < kodikLimited.length; kb += 4) {
+      var batch = kodikLimited.slice(kb, kb + 4);
+      var batchResults = await Promise.all(
+        batch.map(async function (player) {
+          try {
+            return await kodikStream(player);
+          } catch (error) {
+            const name = player.team && player.team.name ? player.team.name : "?";
+            const message = error && error.message ? error.message : String(error);
+            console.error("[AnimeLib] Kodik не разобрался для студии " + name + ": " + message);
+            return null;
+          }
+        })
+      );
+      kodikResults = kodikResults.concat(batchResults);
+    }
 
     for (var r = 0; r < kodikResults.length; r++) {
       if (kodikResults[r]) streams.push(kodikResults[r]);
