@@ -169,6 +169,23 @@ async function resolveHlsUrl(rawUrl) {
 }
 
 /**
+ * Приводит ответ API к массиву: некоторые мосты JavaScriptCore отдают
+ * JSON-массив объектом с числовыми ключами (та же история, что у MangaLib).
+ */
+function toList(value) {
+  if (Array.isArray(value)) return value;
+  if (value && typeof value === "object") {
+    if (Array.isArray(value.data)) return value.data;
+    const keys = Object.keys(value)
+      .filter((key) => /^(0|[1-9]\d*)$/.test(key))
+      .sort((a, b) => Number(a) - Number(b));
+    if (keys.length) return keys.map((key) => value[key]);
+    if (value.data && typeof value.data === "object") return toList(value.data);
+  }
+  return [];
+}
+
+/**
  * Извлекает наиболее подходящий URL постера из объекта релиза AniLiberty.
  *
  * @param {object} poster - Объект poster из ответа API.
@@ -200,13 +217,13 @@ async function searchResults(keyword) {
     let data = await fetchJson(
       `${API_BASE}/app/search/releases?query=${encodeURIComponent(query)}`
     );
-    let items = Array.isArray(data) ? data : (data.data || []);
+    let items = toList(data);
 
     if (items.length === 0) {
       data = await fetchJson(
         `${API_BASE}/anime/catalog/releases?f[search]=${encodeURIComponent(query)}&limit=15`
       );
-      items = Array.isArray(data) ? data : (data.data || []);
+      items = toList(data);
     }
 
     const results = items.map((item) => {
@@ -289,7 +306,7 @@ async function extractEpisodes(url) {
   try {
     const raw = await fetchJson(url);
     const release = raw.data || raw;
-    const list = Array.isArray(release.episodes) ? release.episodes : [];
+    const list = toList(release.episodes);
 
     const episodes = list
       .map((ep, index) => ({
