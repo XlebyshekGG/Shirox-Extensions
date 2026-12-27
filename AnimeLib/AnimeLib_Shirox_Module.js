@@ -567,7 +567,7 @@ function nativePlayerStreams(player) {
     var url = fixUrl(href, serverUrl);
     if (!url) continue;
     streams.push({
-      title: qualityRank(qualities[q].quality) + " " + teamName + " (" + qualities[q].quality + "p Animelib)",
+      title: qualityRank(qualities[q].quality) + " " + qualities[q].quality + "p · Animelib · " + teamName,
       streamUrl: url,
       headers: STREAM_HEADERS
     });
@@ -716,7 +716,7 @@ async function kodikStream(player) {
     var resolved = await resolveHlsUrl(hlsUrl, KODIK_STREAM_HEADERS);
     if (resolved) {
       return {
-        title: qualityRank(qualityKeys[q][0]) + " " + teamName + " (" + qualityKeys[q][0] + "p Kodik)",
+        title: qualityRank(qualityKeys[q][0]) + " " + qualityKeys[q][0] + "p · Kodik · " + teamName,
         streamUrl: resolved,
         headers: KODIK_STREAM_HEADERS
       };

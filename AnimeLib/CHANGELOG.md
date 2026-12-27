@@ -6,6 +6,13 @@ LibGroup (AnimeLib, не AniLiberty). Все даты — 2026-12-27. Посто
 
 `https://raw.githubusercontent.com/XlebyshekGG/Shirox-Extensions/main/AnimeLib/AnimeLib_Shirox_Manifest.json`
 
+## 1.0.12 — формат названий потоков: ранг + качество · источник · студия
+
+- Названия потоков приведены к виду «ранг + качество · источник · студия»:
+  `① 2160p · Animelib · Studio Band`, `③ 720p · Kodik · Studio Band`.
+- Источники Animelib и Kodik отделены друг от друга сегментом после
+  качества; при равном качестве Animelib сортируется раньше Kodik.
+
 ## 1.0.11 — сортировка потоков по качеству
 
 - Названия потоков получили ранговый префикс качества (① — 2160p, ② — 1080p,
